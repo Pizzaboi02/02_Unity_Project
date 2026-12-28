@@ -24,6 +24,8 @@ public class CameraController : MonoBehaviour
     [SerializeField] private float rotateSmoothing = 12f;
 
     [Header("Zoom & Tilt (Rooftop View -> Strategic Map)")]
+    [SerializeField] private AnimationCurve pitchCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+    [SerializeField] private float closeLookHeightOffset = 8f;
     [SerializeField] private float minZoomDistance = 55f;
     [SerializeField] private float maxZoomDistance = 1250f;
     [SerializeField] private float startingZoomDistance = 240f;
@@ -186,36 +188,26 @@ public class CameraController : MonoBehaviour
     {
         if (cameraTransform == null) return;
 
-        float pitch = Mathf.Lerp(minPitchDegrees, maxPitchDegrees, NormalizedZoom);
+        // Use the curve so close-up stays low/scenic and far-out snaps smoothly to god view
+        float curvedZoom = pitchCurve.Evaluate(NormalizedZoom);
+        float pitch = Mathf.Lerp(minPitchDegrees, maxPitchDegrees, curvedZoom);
+
+        // Aims slightly above ground (rooftop level) when zoomed in so you see further out
+        float lookOffsetY = Mathf.Lerp(closeLookHeightOffset, 0f, curvedZoom);
+
         Quaternion tilt = Quaternion.Euler(pitch, 0f, 0f);
-        cameraTransform.localPosition = tilt * new Vector3(0f, 0f, -currentZoom);
+        cameraTransform.localPosition = new Vector3(0f, lookOffsetY, 0f) + (tilt * new Vector3(0f, 0f, -currentZoom));
         cameraTransform.localRotation = tilt;
 
-        // Prevent the camera from ever dipping below a hillside behind the village
         if (targetTerrain != null)
         {
             float camGroundY = targetTerrain.SampleHeight(cameraTransform.position) + targetTerrain.transform.position.y;
             if (cameraTransform.position.y < camGroundY + minGroundClearance)
             {
-                Vector3 safePos = cameraTransform.position;
-                safePos.y = camGroundY + minGroundClearance;
-                cameraTransform.position = safePos;
+            Vector3 safePos = cameraTransform.position;
+            safePos.y = camGroundY + minGroundClearance;
+            cameraTransform.position = safePos;
             }
         }
-    }
-}
-
-public class NewMonoBehaviourScript : MonoBehaviour
-{
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
     }
 }
