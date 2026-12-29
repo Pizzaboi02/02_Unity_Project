@@ -397,10 +397,8 @@ MonoBehaviour:
   royalStatus: 7
   borderTier: 1
   localResources:
-  - Guild Tools
   - Iron
   - Grain
-  - Weapons
   proSummary: Elite guild crafting and central trade crossroads.
   conSummary: Surrounded by ambitious rivals; needs raw metal imports.
   selectedScaleBoost: 1.15
